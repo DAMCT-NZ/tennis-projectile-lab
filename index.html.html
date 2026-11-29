@@ -1,0 +1,63 @@
+﻿<!doctype html><html lang="en"><head><meta name="ms-sp-authoring-source" content="agent"><style data-sp-site-theme>:root{--colorBrandBackground:#0078d4;--colorBrandBackgroundHover:#106ebe;--colorBrandBackground2:#eff6fc;--colorBrandForeground1:#0078d4;--colorNeutralForeground1:#323130;--colorNeutralForeground2:#605e5c;--colorNeutralForegroundOnBrand:#ffffff;--colorNeutralBackground1:#ffffff;--colorNeutralBackground2:#faf9f8;--colorNeutralStroke1:#d2d0ce;--fontFamily:'Segoe UI', 'Segoe UI Web (West European)', -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', sans-serif;}</style><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tennis Projectile Motion Lab</title><style>
+:root{--navy:#08243d;--blue:#0969b5;--lime:#cbed38}*{box-sizing:border-box}body{margin:0;font-family:Segoe UI,Arial,sans-serif;background:linear-gradient(135deg,#061d32,#0c527e);color:#10212f}header{text-align:center;color:#fff;padding:22px}header h1{margin:0;font-size:clamp(2rem,4vw,3rem)}header p{margin:7px 0 0;color:#dceef7}.app{max-width:1180px;margin:auto;padding:14px;display:grid;grid-template-columns:320px 1fr;gap:15px}.card{background:#fff;border-radius:16px;padding:17px;box-shadow:0 12px 35px #0004}.control{margin:0 0 18px}.top{display:flex;justify-content:space-between;font-weight:700;margin-bottom:6px}.val{color:var(--blue)}input[type=range]{width:100%;accent-color:var(--blue)}button{width:100%;border:0;border-radius:11px;padding:13px;font-weight:800;font-size:1.05rem;background:var(--lime);cursor:pointer;margin-top:7px}.secondary{background:#e8eef2;color:var(--navy)}canvas{width:100%;height:auto;background:#bdeaff;border-radius:12px}.message{text-align:center;font-weight:900;font-size:1.2rem;color:var(--navy);min-height:30px;margin-top:8px}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:13px}.metric{background:#eef7fa;border-radius:11px;padding:10px;text-align:center}.metric b{display:block;font-size:1.15rem;color:var(--navy)}.note{margin-top:13px;padding:12px;border-left:5px solid var(--blue);background:#eef8ff;border-radius:8px;line-height:1.45;font-size:.92rem}.hint{font-size:.77rem;color:#677883;margin-top:3px}@media(max-width:820px){.app{grid-template-columns:1fr}.metrics{grid-template-columns:1fr 1fr}}</style></head><body>
+<header><h1>🎾 Tennis Projectile Motion Lab</h1><p>Investigate how speed, angle, player height, topspin and wind change flight and bounce.</p></header><main class="app"><section class="card"><h2>Launch settings</h2>
+<div class="control"><div class="top"><label>Ball speed</label><span class="val" id="speedV"></span></div><input id="speed" type="range" min="15" max="65" step="1" value="42"><div class="hint">Initial speed as the ball leaves the racquet.</div></div>
+<div class="control"><div class="top"><label>Launch angle</label><span class="val" id="angleV"></span></div><input id="angle" type="range" min="-10" max="25" step="1" value="4"></div>
+<div class="control"><div class="top"><label>Player height</label><span class="val" id="heightV"></span></div><input id="height" type="range" min="1.50" max="2.10" step=".01" value="1.80"><div class="hint">Longer body and arm proportions raise the contact point. Racquet length remains 0.685 m.</div><div class="hint" id="contactV"></div></div>
+<div class="control"><div class="top"><label>Topspin</label><span class="val" id="spinV"></span></div><input id="spin" type="range" min="0" max="4000" step="100" value="1200"><div class="hint">More topspin curves the ball down and creates a stronger, steeper kick after the bounce.</div></div>
+<div class="control"><div class="top"><label>Wind</label><span class="val" id="windV"></span></div><input id="wind" type="range" min="-10" max="10" step="1" value="0"><div class="hint">Positive = tailwind →. Negative = headwind ←.</div></div>
+<button id="launch">LAUNCH BALL</button><button class="secondary" id="reset">Reset</button></section>
+<section class="card"><canvas id="c" width="880" height="470"></canvas><div class="message" id="msg">Change the variables, then launch.</div><div class="metrics"><div class="metric"><b id="range">–</b><span>first bounce</span></div><div class="metric"><b id="bounceHeight">–</b><span>post-bounce peak</span></div><div class="metric"><b id="netHeight">–</b><span>height at net</span></div><div class="metric"><b id="speedOut">–</b><span>launch speed</span></div></div><div class="note" id="note"><b>Explore:</b> Keep other variables constant and compare 0 rpm with 2000 and 4000 rpm.</div></section></main>
+<script>
+const $=x=>document.getElementById(x),c=$('c'),ctx=c.getContext('2d');let raf=null;const netX=11.885,serviceX=18.285,netH=.914;
+function contactHeight(){return 1.275*(+height.value)+.48}function labels(){speedV.textContent=speed.value+' m/s ('+Math.round(speed.value*3.6)+' km/h)';let a=+angle.value;angleV.textContent=a===0?'0° (FLAT)':a>0?'+'+a+'° (UP)':a+'° (DOWN)';heightV.textContent=(+height.value).toFixed(2)+' m';contactV.textContent='Estimated contact height: '+contactHeight().toFixed(2)+' m';spinV.textContent=spin.value+' rpm';windV.textContent=(wind.value>0?'+':'')+wind.value+' m/s'}
+function calc(){let v=+speed.value,a=+angle.value*Math.PI/180,h=contactHeight(),s=+spin.value,w=+wind.value,vx=v*Math.cos(a),vy=v*Math.sin(a),down=9.81+s/4000*7,wa=w*.16,t=0,x=0,y=h,dt=.004,pts=[],netY=null;while(y>=0&&t<5&&x<30){let px=x,py=y;vx+=wa*dt;vy-=down*dt;x+=vx*dt;y+=vy*dt;t+=dt;if(netY===null&&x>=netX){let q=(netX-px)/(x-px);netY=py+(y-py)*q}if(!pts.length||t-pts.at(-1).t>.012)pts.push({x,y:Math.max(0,y),t})}const last=pts.at(-1);if(last&&last.y>0)pts.push({x,y:0,t});return{v,a,h,s,w,t,x,netY:netY??-1,pts,vxImpact:vx,vyImpact:vy,legal:netY>netH&&x>netX&&x<=serviceX}}
+function bounce(r){
+  // Smoother teaching model for a hard-court bounce.
+  // Topspin mainly changes the rebound angle and forward carry rather than making the ball jump unnaturally.
+  const n=Math.max(0,Math.min(1,r.s/4000));
+  let x=r.x,y=0,t=0,dt=.004;
+  const gPost=9.81; // reset to normal gravity after bounce for a natural-looking rebound arc
+  const wa=r.w*.10;
+  const incomingX=Math.max(0,r.vxImpact);
+  const incomingY=Math.abs(r.vyImpact);
+  // Typical-looking restitution ranges for this simplified visualization.
+  // More topspin preserves a little more forward speed and slightly raises the rebound angle.
+  let vx=incomingX*(0.76+0.06*n);
+  let vy=incomingY*(0.48+0.10*n);
+  const pts=[];let peak=0;
+  while(t<1.6&&x<30){
+    vx+=wa*dt;vy-=gPost*dt;x+=vx*dt;y+=vy*dt;t+=dt;
+    if(y<0)y=0;peak=Math.max(peak,y);
+    if(!pts.length||t-pts.at(-1).t>.018)pts.push({x,y,t});
+    if(t>.08&&y<=0)break;
+  }
+  return{pts,peak};
+}
+function X(m){return 118+m/22*690}function Y(m){return 397-m/4*310}
+function player(){let b=X(0),g=397,sc=+height.value/1.8,cy=Y(contactHeight()),cx=b,hx=b-48*sc,hy=g-118*sc;ctx.fillStyle='#f1bd91';ctx.strokeStyle='#08243d';ctx.lineWidth=7;ctx.lineCap='round';ctx.beginPath();ctx.arc(hx,hy,16*sc,0,7);ctx.fill();ctx.stroke();ctx.strokeStyle='#1468a8';ctx.lineWidth=9;ctx.beginPath();ctx.moveTo(hx,hy+20*sc);ctx.lineTo(hx+7*sc,g-55*sc);ctx.stroke();ctx.strokeStyle='#08243d';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(hx+6*sc,g-55*sc);ctx.lineTo(hx-15*sc,g);ctx.moveTo(hx+6*sc,g-55*sc);ctx.lineTo(hx+31*sc,g);ctx.stroke();let handX=cx-5,handY=cy+54,sx=hx+7*sc,sy=g-90*sc;ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo((sx+handX)/2-6,(sy+handY)/2-12);ctx.lineTo(handX,handY);ctx.stroke();ctx.strokeStyle='#e55353';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(handX,handY);ctx.lineTo(cx,cy+25);ctx.stroke();ctx.save();ctx.translate(cx,cy);ctx.rotate(-.1);ctx.beginPath();ctx.ellipse(0,0,15,26,0,0,7);ctx.stroke();ctx.restore()}
+function draw(ball=null,trail=[]){let g=ctx.createLinearGradient(0,0,0,470);g.addColorStop(0,'#a9e3ff');g.addColorStop(.72,'#edfaff');g.addColorStop(.725,'#14775e');g.addColorStop(1,'#0b5b4a');ctx.fillStyle=g;ctx.fillRect(0,0,880,470);ctx.strokeStyle='#fff';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(X(0),397);ctx.lineTo(X(22),397);ctx.stroke();ctx.beginPath();ctx.moveTo(X(netX),397);ctx.lineTo(X(netX),Y(netH));ctx.stroke();ctx.fillStyle='#fff';ctx.fillRect(X(serviceX)-2,389,4,15);player();let ax=X(0),ay=Y(contactHeight()),ar=+angle.value*Math.PI/180,len=78,bx=ax+len*Math.cos(ar),by=ay-len*Math.sin(ar);ctx.strokeStyle=ctx.fillStyle='#ff8a00';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(ax+10*Math.cos(ar),ay-10*Math.sin(ar));ctx.lineTo(bx,by);ctx.stroke();ctx.font='bold 14px Segoe UI';ctx.fillText(+angle.value===0?'0° FLAT':+angle.value>0?'+'+angle.value+'° UP':angle.value+'° DOWN',bx+8,by-5);ctx.fillStyle='#08243d';ctx.textAlign='center';ctx.fillText('NET',X(netX),424);ctx.fillText('SERVICE LINE',X(serviceX),424);if(trail.length){ctx.strokeStyle='#ffd52d';ctx.lineWidth=4;ctx.beginPath();trail.forEach((p,i)=>i?ctx.lineTo(X(p.x),Y(p.y)):ctx.moveTo(X(p.x),Y(p.y)));ctx.stroke()}if(!ball)ball={x:0,y:contactHeight()};ctx.fillStyle='#e9ff31';ctx.strokeStyle='#738100';ctx.lineWidth=2;ctx.beginPath();ctx.arc(X(ball.x),Y(ball.y),8,0,7);ctx.fill();ctx.stroke()}
+function launchBall(){
+  if(raf)cancelAnimationFrame(raf);
+  const r=calc(),bd=bounce(r),all=[];
+  // Build one continuous timeline. Bounce timestamps continue from first impact,
+  // avoiding the visual jump that occurred when flight and bounce were sampled separately.
+  r.pts.forEach(p=>all.push({x:p.x,y:p.y,t:p.t,phase:'flight'}));
+  bd.pts.forEach(p=>all.push({x:p.x,y:p.y,t:r.t+p.t,phase:'bounce'}));
+  const endT=all.at(-1).t,start=performance.now(),trail=[];
+  msg.textContent='Ball in flight…';
+  function go(now){
+    const target=Math.min(endT,(now-start)/1000*.72); // slower, smoother classroom animation
+    let i=0;while(i<all.length-1&&all[i].t<target)i++;
+    const b=all[i],a=all[Math.max(0,i-1)];
+    const span=Math.max(.0001,b.t-a.t),q=Math.max(0,Math.min(1,(target-a.t)/span));
+    const p={x:a.x+(b.x-a.x)*q,y:a.y+(b.y-a.y)*q};
+    trail.push(p);if(trail.length>500)trail.shift();draw(p,trail);
+    msg.textContent=target<r.t?'Ball in flight…':'↗ Ball bounced';
+    if(target<endT)raf=requestAnimationFrame(go);else finish(r,bd)
+  }
+  raf=requestAnimationFrame(go)
+}
+function finish(r,b){raf=null;msg.textContent=r.netY<=netH?'❌ Into the net':r.x>serviceX?'❌ Long':r.x<=netX?'❌ Short':'✅ IN — bounce shown';range.textContent=r.x.toFixed(1)+' m';bounceHeight.textContent=b.peak.toFixed(2)+' m';netHeight.textContent=r.netY<0?'–':r.netY.toFixed(2)+' m';speedOut.textContent=Math.round(r.v*3.6)+' km/h';let level=r.s<500?'little spin':r.s<2500?'moderate topspin':'heavy topspin';note.innerHTML='<b>What happened:</b> '+level+' ('+r.s+' rpm) changed both phases. Before impact, topspin increased downward curvature. At the hard-court bounce, greater topspin preserved slightly more forward speed and raised the rebound angle in this simplified teaching model.'}
+document.querySelectorAll('input').forEach(e=>e.oninput=()=>{labels();draw()});$('launch').onclick=launchBall;$('reset').onclick=()=>{speed.value=42;angle.value=4;height.value=1.8;spin.value=1200;wind.value=0;labels();draw();msg.textContent='Change the variables, then launch.'};labels();draw();
+</script></body></html>
